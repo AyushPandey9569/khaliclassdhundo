@@ -9,6 +9,46 @@ const db = new sqlite3.Database('./database.sqlite');
 app.use(cors());
 app.use(express.json());
 
+// Auto-initialize SQLite database if 'rooms' table is missing
+db.serialize(() => {
+  db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='rooms'", (err, row) => {
+    if (err) {
+      console.error("Database table check failed:", err);
+      return;
+    }
+    if (!row) {
+      console.log("Rooms table not found. Auto-initializing database...");
+      db.run("CREATE TABLE rooms (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, block TEXT, description TEXT, status TEXT)", (createErr) => {
+        if (createErr) {
+          console.error("Failed to create table:", createErr);
+          return;
+        }
+        const initialRooms = [
+          { name: 'AI-101', block: 'AI Block', description: 'Next to Chai Adda', status: 'empty' },
+          { name: 'AI-202', block: 'AI Block', description: 'Above Le broc (Warning: AC was recently turned off)', status: 'empty' },
+          { name: 'A-301', block: 'A Block', description: 'Near Fusion cafe', status: 'empty' },
+          { name: 'B-105', block: 'B Block', description: 'Close to Maggie Point', status: 'empty' },
+          { name: 'C-204', block: 'C Block', description: 'Next to Chai Adda', status: 'empty' },
+          { name: 'D-401', block: 'D Block', description: 'Close to Maggie Point', status: 'empty' },
+          { name: 'AI-303', block: 'AI Block', description: 'Near Fusion cafe', status: 'empty' },
+          { name: 'B-202', block: 'B Block', description: 'Above Le broc (Warning: AC was recently turned off)', status: 'empty' },
+          { name: 'C-101', block: 'C Block', description: 'Next to Chai Adda', status: 'empty' },
+          { name: 'A-102', block: 'A Block', description: 'Close to Maggie Point', status: 'empty' }
+        ];
+        const stmt = db.prepare("INSERT INTO rooms (name, block, description, status) VALUES (?, ?, ?, ?)");
+        initialRooms.forEach(room => {
+          stmt.run(room.name, room.block, room.description, room.status);
+        });
+        stmt.finalize(() => {
+          console.log("Database initialized with 10 classrooms successfully.");
+        });
+      });
+    } else {
+      console.log("Database table 'rooms' verified.");
+    }
+  });
+});
+
 // GET all rooms or filter by block and/or canteen
 app.get('/api/rooms', (req, res) => {
   const block = req.query.block;
